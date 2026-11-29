@@ -1,0 +1,48 @@
+name: Aakash Sir CI & Production Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run Backend Automated Tests
+        run: node --test backend/tests/api.test.js
+
+  android-tests-and-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Run Android Unit & Robolectric Tests
+        run: gradle :app:testDebugUnitTest
+      - name: Build Android APK
+        env:
+          AAKASH_SIR_API_URL: ${{ vars.AAKASH_SIR_API_URL || 'https://aakash-sir-api.onrender.com' }}
+        run: gradle :app:assembleDebug
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AakashSir-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+  deploy-render:
+    needs: [backend-tests, android-tests-and-apk]
+    if: github.ref == 'refs/heads/main' && secrets.RENDER_DEPLOY_HOOK_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render Production Deploy Hook
+        run: curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"

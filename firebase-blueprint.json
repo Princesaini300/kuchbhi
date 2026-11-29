@@ -1,0 +1,304 @@
+{
+  "entities": {
+    "BootstrapStatus": {
+      "title": "BootstrapStatus",
+      "description": "Atomic first-run owner claim metadata",
+      "type": "object",
+      "properties": {
+        "claimed": { "type": "boolean" },
+        "ownerUid": { "type": "string" },
+        "ownerEmail": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "adminPasswordHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["claimed", "ownerUid", "ownerEmail", "adminPasswordHash", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator lookup document",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "displayName", "createdAt"]
+    },
+    "TeacherRecord": {
+      "title": "TeacherRecord",
+      "description": "Admin-provisioned teacher profile",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "subjects": { "type": "array" },
+        "classes": { "type": "array" },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "displayName", "active", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile isolated per UID",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "role": { "type": "string", "enum": ["STUDENT", "TEACHER", "ADMIN"] },
+        "selectedClass": { "type": "integer" },
+        "languageCode": { "type": "string", "enum": ["en", "hi"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "role", "selectedClass", "languageCode", "createdAt", "updatedAt"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "CBSE Class 9-12 notes, SQPs, DPPs, and 2D animations",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "cbseClass": { "type": "integer" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "materialType": { "type": "string", "enum": ["PDF_NOTES", "SQP", "DPP", "ANIMATION_2D", "VIDEO_LECTURE"] },
+        "contentUrl": { "type": "string" },
+        "summaryText": { "type": "string" },
+        "sessionYear": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "cbseClass", "subject", "chapter", "materialType", "authorUid", "authorName", "createdAt", "updatedAt"]
+    },
+    "QuizItem": {
+      "title": "QuizItem",
+      "description": "CBSE MCQ quiz definition",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "cbseClass": { "type": "integer" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "totalMarks": { "type": "integer" },
+        "questionsJson": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "cbseClass", "subject", "chapter", "durationMinutes", "totalMarks", "questionsJson", "authorUid", "createdAt", "updatedAt"]
+    },
+    "LiveSession": {
+      "title": "LiveSession",
+      "description": "Live interactive lecture session",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "cbseClass": { "type": "integer" },
+        "teacherUid": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "LIVE", "ENDED"] },
+        "scheduledLabel": { "type": "string" },
+        "roomCode": { "type": "string" },
+        "missedRecoveryNote": { "type": "string" },
+        "activePollQuestion": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "chapter", "cbseClass", "teacherUid", "teacherName", "status", "createdAt", "updatedAt"]
+    },
+    "LiveChatMessage": {
+      "title": "LiveChatMessage",
+      "description": "Live classroom chat and doubt message",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string" },
+        "text": { "type": "string" },
+        "doubt": { "type": "boolean" },
+        "handRaised": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "senderUid", "senderName", "senderRole", "text", "doubt", "handRaised", "createdAt"]
+    },
+    "WhiteboardStroke": {
+      "title": "WhiteboardStroke",
+      "description": "Synced teacher whiteboard stroke",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "strokeWidth": { "type": "number" },
+        "pointsJson": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "authorUid", "colorHex", "strokeWidth", "pointsJson", "createdAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Student live lecture participation record",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "cbseClass": { "type": "integer" },
+        "minutesAttended": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PRESENT", "PARTIAL", "MISSED"] },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "lastHeartbeatAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "userId", "studentName", "cbseClass", "minutesAttended", "status", "joinedAt", "lastHeartbeatAt", "updatedAt"]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Per-user study planner task",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "taskType": { "type": "string" },
+        "scheduledDate": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "missed": { "type": "boolean" },
+        "priority": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "chapter", "taskType", "scheduledDate", "durationMinutes", "completed", "missed", "priority", "createdAt", "updatedAt"]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Per-user quiz attempt score",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quizId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "cbseClass": { "type": "integer" },
+        "score": { "type": "integer" },
+        "totalMarks": { "type": "integer" },
+        "accuracyPercent": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "quizId", "title", "subject", "chapter", "cbseClass", "score", "totalMarks", "accuracyPercent", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Per-user activity and live class alert",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "category", "read", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Staff notice visible to students",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "cbseClass": { "type": "integer" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "cbseClass", "authorUid", "authorName", "createdAt"]
+    },
+    "OwnerAiProvider": {
+      "title": "OwnerAiProvider",
+      "description": "Admin-managed AI provider metadata without secrets",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "providerType": { "type": "string" },
+        "baseUrl": { "type": "string" },
+        "modelName": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "priority": { "type": "integer" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "providerType", "baseUrl", "modelName", "enabled", "priority", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "AiUsageLog": {
+      "title": "AiUsageLog",
+      "description": "Telemetry entry for AI tutoring and game calls",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "providerName": { "type": "string" },
+        "modelName": { "type": "string" },
+        "mode": { "type": "string" },
+        "status": { "type": "string" },
+        "latencyMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "providerName", "modelName", "mode", "status", "latencyMs", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Administrative and teacher action audit trail",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "target": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorRole", "action", "target", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/app_meta/bootstrap": { "schema": { "$ref": "#/entities/BootstrapStatus" }, "description": "Owner bootstrap status" },
+    "/admins/{adminId}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Platform administrators" },
+    "/teachers/{teacherId}": { "schema": { "$ref": "#/entities/TeacherRecord" }, "description": "Teacher profiles" },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User profiles" },
+    "/users/{userId}/study_tasks/{taskId}": { "schema": { "$ref": "#/entities/StudyTask" }, "description": "User study tasks" },
+    "/users/{userId}/test_attempts/{attemptId}": { "schema": { "$ref": "#/entities/TestAttempt" }, "description": "User test attempts" },
+    "/users/{userId}/notifications/{notifId}": { "schema": { "$ref": "#/entities/AppNotification" }, "description": "User notifications" },
+    "/materials/{materialId}": { "schema": { "$ref": "#/entities/StudyMaterial" }, "description": "Course materials" },
+    "/quizzes/{quizId}": { "schema": { "$ref": "#/entities/QuizItem" }, "description": "Course quizzes" },
+    "/live_sessions/{sessionId}": { "schema": { "$ref": "#/entities/LiveSession" }, "description": "Live lecture sessions" },
+    "/live_sessions/{sessionId}/messages/{messageId}": { "schema": { "$ref": "#/entities/LiveChatMessage" }, "description": "Live chat messages" },
+    "/live_sessions/{sessionId}/whiteboard/{strokeId}": { "schema": { "$ref": "#/entities/WhiteboardStroke" }, "description": "Synced whiteboard strokes" },
+    "/live_sessions/{sessionId}/attendance/{studentUid}": { "schema": { "$ref": "#/entities/AttendanceRecord" }, "description": "Live attendance records" },
+    "/announcements/{announcementId}": { "schema": { "$ref": "#/entities/Announcement" }, "description": "Class announcements" },
+    "/ai_providers/{providerId}": { "schema": { "$ref": "#/entities/OwnerAiProvider" }, "description": "Admin AI provider configs" },
+    "/ai_usage_logs/{logId}": { "schema": { "$ref": "#/entities/AiUsageLog" }, "description": "AI usage logs" },
+    "/audit_logs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Audit logs" }
+  }
+}

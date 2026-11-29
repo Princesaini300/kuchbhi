@@ -1,0 +1,401 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-.@]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isTeacher() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/teachers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.active == true;
+    }
+
+    function isStaff() {
+      return isAdmin() || isTeacher();
+    }
+
+    function isValidBootstrap(data) {
+      return data.claimed == true &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 200 &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120 &&
+        data.adminPasswordHash is string && data.adminPasswordHash.size() >= 32 && data.adminPasswordHash.size() <= 256 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdmin(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTeacher(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.subjects is list && data.subjects.size() <= 20 && (data.subjects.size() == 0 || data.subjects[0] is string) &&
+        data.classes is list && data.classes.size() <= 10 && (data.classes.size() == 0 || data.classes[0] is int) &&
+        data.active is bool &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() <= 200 &&
+        (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.role in ['STUDENT', 'TEACHER', 'ADMIN'] &&
+        data.selectedClass is int && data.selectedClass >= 9 && data.selectedClass <= 12 &&
+        data.languageCode in ['en', 'hi'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMaterial(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.cbseClass is int && data.cbseClass >= 9 && data.cbseClass <= 12 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 80 &&
+        data.chapter is string && data.chapter.size() >= 1 && data.chapter.size() <= 160 &&
+        data.materialType in ['PDF_NOTES', 'SQP', 'DPP', 'ANIMATION_2D', 'VIDEO_LECTURE'] &&
+        data.contentUrl is string && data.contentUrl.size() <= 1000 &&
+        data.summaryText is string && data.summaryText.size() <= 4000 &&
+        data.sessionYear is string && data.sessionYear.size() <= 20 &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuiz(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.cbseClass is int && data.cbseClass >= 9 && data.cbseClass <= 12 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 80 &&
+        data.chapter is string && data.chapter.size() >= 1 && data.chapter.size() <= 160 &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 300 &&
+        data.totalMarks is int && data.totalMarks >= 1 && data.totalMarks <= 500 &&
+        data.questionsJson is string && data.questionsJson.size() >= 2 && data.questionsJson.size() <= 50000 &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLiveSession(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 80 &&
+        data.chapter is string && data.chapter.size() >= 1 && data.chapter.size() <= 160 &&
+        data.cbseClass is int && data.cbseClass >= 9 && data.cbseClass <= 12 &&
+        data.teacherUid is string && data.teacherUid.size() >= 1 && data.teacherUid.size() <= 128 &&
+        data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120 &&
+        data.status in ['SCHEDULED', 'LIVE', 'ENDED'] &&
+        (!('scheduledLabel' in data) || (data.scheduledLabel is string && data.scheduledLabel.size() <= 120)) &&
+        (!('roomCode' in data) || (data.roomCode is string && data.roomCode.size() <= 120)) &&
+        (!('missedRecoveryNote' in data) || (data.missedRecoveryNote is string && data.missedRecoveryNote.size() <= 2000)) &&
+        (!('activePollQuestion' in data) || (data.activePollQuestion is string && data.activePollQuestion.size() <= 400)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLiveMessage(data, sessionId) {
+      return data.sessionId == sessionId &&
+        data.senderUid == request.auth.uid &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+        data.senderRole is string && data.senderRole.size() >= 1 && data.senderRole.size() <= 20 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        data.doubt is bool &&
+        data.handRaised is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidStroke(data, sessionId) {
+      return data.sessionId == sessionId &&
+        data.authorUid == request.auth.uid &&
+        data.colorHex is string && data.colorHex.size() <= 20 &&
+        data.strokeWidth is number && data.strokeWidth > 0 && data.strokeWidth <= 40 &&
+        data.pointsJson is string && data.pointsJson.size() >= 2 && data.pointsJson.size() <= 20000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAttendance(data, sessionId, studentUid) {
+      return data.sessionId == sessionId &&
+        data.userId == studentUid &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+        data.cbseClass is int && data.cbseClass >= 9 && data.cbseClass <= 12 &&
+        data.minutesAttended is int && data.minutesAttended >= 0 && data.minutesAttended <= 600 &&
+        data.status in ['PRESENT', 'PARTIAL', 'MISSED'] &&
+        data.joinedAt is timestamp && data.joinedAt <= request.time &&
+        data.lastHeartbeatAt is timestamp && data.lastHeartbeatAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudyTask(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+        data.chapter is string && data.chapter.size() >= 1 && data.chapter.size() <= 160 &&
+        data.taskType is string && data.taskType.size() >= 1 && data.taskType.size() <= 40 &&
+        data.scheduledDate is string && data.scheduledDate.size() <= 30 &&
+        data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 480 &&
+        data.completed is bool &&
+        data.missed is bool &&
+        data.priority is int && data.priority >= 1 && data.priority <= 5 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTestAttempt(data, userId) {
+      return data.userId == userId &&
+        data.quizId is string && data.quizId.size() >= 1 && data.quizId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+        data.chapter is string && data.chapter.size() >= 1 && data.chapter.size() <= 160 &&
+        data.cbseClass is int && data.cbseClass >= 9 && data.cbseClass <= 12 &&
+        data.score is int && data.score >= 0 && data.score <= 500 &&
+        data.totalMarks is int && data.totalMarks >= 1 && data.totalMarks <= 500 &&
+        data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidNotification(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 600 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+        data.read is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        data.body is string && data.body.size() >= 2 && data.body.size() <= 2000 &&
+        data.cbseClass is int && (data.cbseClass == 0 || (data.cbseClass >= 9 && data.cbseClass <= 12)) &&
+        data.authorUid == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAiProvider(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.providerType in ['FIREBASE_GEMINI', 'OPENAI_COMPAT', 'GEMINI_REST', 'ANTHROPIC_COMPAT', 'CUSTOM_JSON'] &&
+        data.baseUrl is string && data.baseUrl.size() <= 400 &&
+        data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 120 &&
+        data.enabled is bool &&
+        data.priority is int && data.priority >= 1 && data.priority <= 20 &&
+        data.updatedByUid == request.auth.uid &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAiUsageLog(data) {
+      return data.userId == request.auth.uid &&
+        data.providerName is string && data.providerName.size() >= 1 && data.providerName.size() <= 80 &&
+        data.modelName is string && data.modelName.size() >= 1 && data.modelName.size() <= 120 &&
+        data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 60 &&
+        data.status is string && data.status.size() >= 1 && data.status.size() <= 40 &&
+        data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 300000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid == request.auth.uid &&
+        data.actorRole in ['ADMIN', 'TEACHER'] &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 100 &&
+        data.target is string && data.target.size() >= 1 && data.target.size() <= 160 &&
+        data.details is string && data.details.size() <= 1000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /app_meta/bootstrap {
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() &&
+        !exists(/databases/$(database)/documents/app_meta/bootstrap) &&
+        incoming().keys().hasAll(['claimed', 'ownerUid', 'ownerEmail', 'ownerName', 'adminPasswordHash', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['claimed', 'ownerUid', 'ownerEmail', 'ownerName', 'adminPasswordHash', 'createdAt', 'updatedAt']) &&
+        isValidBootstrap(incoming());
+    }
+
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(adminId) &&
+        isValidId(adminId) &&
+        incoming().userId == adminId &&
+        incoming().keys().hasAll(['userId', 'email', 'displayName', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'email', 'displayName', 'createdAt']) &&
+        isValidAdmin(incoming()) &&
+        (
+          isAdmin() ||
+          (
+            !exists(/databases/$(database)/documents/app_meta/bootstrap) &&
+            existsAfter(/databases/$(database)/documents/app_meta/bootstrap) &&
+            getAfter(/databases/$(database)/documents/app_meta/bootstrap).data.ownerUid == request.auth.uid
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /teachers/{teacherId} {
+      allow get: if isOwner(teacherId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(teacherId) &&
+        incoming().userId == teacherId &&
+        isValidTeacher(incoming());
+      allow update: if isAdmin() &&
+        isValidId(teacherId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTeacher(incoming());
+      allow delete: if isAdmin() && isValidId(teacherId);
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == userId &&
+        incoming().role == 'STUDENT' &&
+        incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'selectedClass', 'languageCode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'role', 'selectedClass', 'languageCode', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().role == existing().role &&
+        isValidUserProfile(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'selectedClass', 'languageCode', 'updatedAt']);
+
+      match /study_tasks/{taskId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) && isValidStudyTask(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidStudyTask(incoming(), userId);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /test_attempts/{attemptId} {
+        allow get, list: if isOwner(userId) || isStaff();
+        allow create: if isOwner(userId) && isValidId(attemptId) && isValidTestAttempt(incoming(), userId);
+      }
+
+      match /notifications/{notifId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(notifId) && isValidNotification(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(notifId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidNotification(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isOwner(userId) && isValidId(notifId);
+      }
+    }
+
+    match /materials/{materialId} {
+      allow get, list: if isSignedIn();
+      allow create: if isStaff() && isValidId(materialId) && incoming().authorUid == request.auth.uid && isValidMaterial(incoming());
+      allow update: if isStaff() && isValidId(materialId) &&
+        incoming().createdAt == existing().createdAt &&
+        isValidMaterial(incoming());
+      allow delete: if isStaff() && isValidId(materialId);
+    }
+
+    match /quizzes/{quizId} {
+      allow get, list: if isSignedIn();
+      allow create: if isStaff() && isValidId(quizId) && incoming().authorUid == request.auth.uid && isValidQuiz(incoming());
+      allow update: if isStaff() && isValidId(quizId) &&
+        incoming().createdAt == existing().createdAt &&
+        isValidQuiz(incoming());
+      allow delete: if isStaff() && isValidId(quizId);
+    }
+
+    match /live_sessions/{sessionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isStaff() && isValidId(sessionId) && isValidLiveSession(incoming());
+      allow update: if isStaff() && isValidId(sessionId) &&
+        incoming().createdAt == existing().createdAt &&
+        isValidLiveSession(incoming());
+      allow delete: if isAdmin() && isValidId(sessionId);
+
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() && isValidId(messageId) && isValidLiveMessage(incoming(), sessionId);
+        allow delete: if isStaff() && isValidId(messageId);
+      }
+
+      match /whiteboard/{strokeId} {
+        allow get, list: if isSignedIn();
+        allow create: if isStaff() && isValidId(strokeId) && isValidStroke(incoming(), sessionId);
+        allow delete: if isStaff() && isValidId(strokeId);
+      }
+
+      match /attendance/{studentUid} {
+        allow get: if isOwner(studentUid) || isStaff();
+        allow list: if isStaff();
+        allow create: if isOwner(studentUid) && isValidId(studentUid) && isValidAttendance(incoming(), sessionId, studentUid);
+        allow update: if isOwner(studentUid) && isValidId(studentUid) &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().userId == existing().userId &&
+          incoming().joinedAt == existing().joinedAt &&
+          isValidAttendance(incoming(), sessionId, studentUid);
+      }
+    }
+
+    match /announcements/{announcementId} {
+      allow get, list: if isSignedIn();
+      allow create: if isStaff() && isValidId(announcementId) && isValidAnnouncement(incoming());
+      allow delete: if isStaff() && isValidId(announcementId);
+    }
+
+    match /ai_providers/{providerId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(providerId) && isValidAiProvider(incoming());
+      allow update: if isAdmin() && isValidId(providerId) &&
+        incoming().createdAt == existing().createdAt &&
+        isValidAiProvider(incoming());
+      allow delete: if isAdmin() && isValidId(providerId);
+    }
+
+    match /ai_usage_logs/{logId} {
+      allow get, list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(logId) && isValidAiUsageLog(incoming());
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isStaff() && isValidId(logId) && isValidAuditLog(incoming());
+    }
+  }
+}
