@@ -1,0 +1,25 @@
+{
+  "name": "aakash-sir-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "Aakash Sir Smart Learning Production API, PostgreSQL Migrations, LiveKit & Cloudflare R2 Backend",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "migrate": "node scripts/migrate.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "multer": "^1.4.5-lts.1",
+    "pg": "^8.13.3",
+    "ws": "^8.18.0"
+  }
+}

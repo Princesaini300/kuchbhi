@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aakash Sir • Smart Learning & Control Portal</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1e3a8a;
+      --accent: #0d9488;
+      --border: #e2e8f0;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #60a5fa;
+      --accent: #2dd4bf;
+      --border: #334155;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    input, select, button { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; font-size: 14px; }
+    button { background: var(--primary); color: #fff; font-weight: 600; cursor: pointer; border: none; }
+    button.secondary { background: var(--accent); }
+    .muted { color: var(--muted); font-size: 13px; }
+    pre { background: rgba(0,0,0,0.06); padding: 10px; border-radius: 10px; overflow-x: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 style="margin:0;">Aakash Sir • CBSE 9–12 Portal</h1>
+        <p class="muted" style="margin:4px 0 0;">Render + Neon PostgreSQL + Cloudflare R2 + LiveKit Control Center</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button style="width:auto;" onclick="checkHealth()">Health Check</button>
+        <button style="width:auto;" class="secondary" onclick="toggleTheme()">Light / Dark</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1. Auth, 2FA & First-Time Owner Claim</h2>
+        <p class="muted">Sign in or register, then claim Platform Owner using <code>ADMIN_BOOTSTRAP_SECRET</code>.</p>
+        <input id="email" type="email" placeholder="Email address" />
+        <input id="password" type="password" placeholder="Account password (6+ chars)" />
+        <input id="totp" type="text" placeholder="6-digit 2FA code (if enabled)" />
+        <button onclick="login()">Sign In</button>
+        <button class="secondary" onclick="requestReset()">Forgot Password (Email Recovery)</button>
+        <hr />
+        <input id="bootstrapSecret" type="password" placeholder="ADMIN_BOOTSTRAP_SECRET" />
+        <input id="ownerAdminPwd" type="password" placeholder="Set Admin Password (8+ chars)" />
+        <button class="secondary" onclick="claimOwner()">Claim Platform Owner</button>
+      </section>
+
+      <section class="card">
+        <h2>2. Create Teacher Profile (Admin)</h2>
+        <p class="muted">Requires Platform Owner/Admin token + Admin Password.</p>
+        <input id="tEmail" type="email" placeholder="Teacher email" />
+        <input id="tName" type="text" placeholder="Teacher full name" />
+        <input id="tSubjects" type="text" value="Science, Physics" placeholder="Subjects CSV" />
+        <input id="tClasses" type="text" value="9, 10, 11, 12" placeholder="Classes CSV" />
+        <input id="tAdminPwd" type="password" placeholder="Confirm Admin Password" />
+        <button onclick="createTeacher()">Create Teacher Profile</button>
+      </section>
+
+      <section class="card">
+        <h2>3. Real-Time Analytics & AI Config</h2>
+        <button onclick="loadAnalytics()">Refresh PostgreSQL Analytics</button>
+        <input id="aiName" type="text" placeholder="Custom AI Provider Name (e.g. Groq)" />
+        <input id="aiUrl" type="url" value="https://api.groq.com/openai/v1" placeholder="HTTPS Base URL" />
+        <input id="aiModel" type="text" value="llama-3.3-70b-versatile" placeholder="Model ID" />
+        <input id="aiKey" type="password" placeholder="Provider API Key (AES-256-GCM)" />
+        <button class="secondary" onclick="addAiProvider()">Save AI Provider</button>
+        <pre id="output">Ready. Click Health Check or Sign In above.</pre>
+      </section>
+    </div>
+  </div>
+  <script>
+    let jwt = "";
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    }
+    async function api(path, method = "GET", body = null) {
+      const res = await fetch(path, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          ...(jwt ? { Authorization: "Bearer " + jwt } : {})
+        },
+        ...(body ? { body: JSON.stringify(body) } : {})
+      });
+      const data = await res.json();
+      document.getElementById("output").textContent = JSON.stringify(data, null, 2);
+      return data;
+    }
+    async function checkHealth() { await api("/api/health"); }
+    async function login() {
+      const data = await api("/api/auth/login", "POST", {
+        email: document.getElementById("email").value,
+        password: document.getElementById("password").value,
+        totpCode: document.getElementById("totp").value
+      });
+      if (data.token) jwt = data.token;
+    }
+    async function requestReset() {
+      await api("/api/auth/password-reset/request", "POST", {
+        email: document.getElementById("email").value
+      });
+    }
+    async function claimOwner() {
+      const data = await api("/api/auth/claim-owner", "POST", {
+        bootstrapSecret: document.getElementById("bootstrapSecret").value,
+        adminPassword: document.getElementById("ownerAdminPwd").value
+      });
+      if (data.token) jwt = data.token;
+    }
+    async function createTeacher() {
+      await api("/api/admin/teachers", "POST", {
+        email: document.getElementById("tEmail").value,
+        displayName: document.getElementById("tName").value,
+        subjects: document.getElementById("tSubjects").value.split(",").map(s => s.trim()),
+        classes: document.getElementById("tClasses").value.split(",").map(n => parseInt(n.trim(), 10)),
+        adminPassword: document.getElementById("tAdminPwd").value
+      });
+    }
+    async function loadAnalytics() { await api("/api/analytics/overview"); }
+    async function addAiProvider() {
+      await api("/api/admin/ai-providers", "POST", {
+        name: document.getElementById("aiName").value,
+        baseUrl: document.getElementById("aiUrl").value,
+        modelName: document.getElementById("aiModel").value,
+        apiKey: document.getElementById("aiKey").value
+      });
+    }
+  </script>
+</body>
+</html>
